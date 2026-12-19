@@ -1,53 +1,57 @@
+import time
+
 from fonctionnement_app import (
     creer_salon,
     rejoindre_salon,
+    quitter_salon,
     voter,
     afficher_votes,
     tous_ont_vote,
     nouveau_tour,
     definir_regle_de_validation,
     regle_du_tour,
+    temps_restant,
 )
 
 def test_creer_salon():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     assert code in salons
     assert salons[code]["createur"] == "Alice"
     assert salons[code]["joueurs"] == ["Alice"]
 
 def test_rejoindre_salon_succes():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     succes = rejoindre_salon(salons, code, "Bob")
     assert succes is True
     assert "Bob" in salons[code]["joueurs"]
 
 def test_rejoindre_salon_invalide():
     salons = {}
-    creer_salon(salons, "Alice")
+    creer_salon(salons, "Alice", "Projet test")
     succes = rejoindre_salon(salons, "99999", "Bob")
     assert succes is False
 
 def test_rejoindre_salon_pas_de_doublon():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     rejoindre_salon(salons, code, "Alice")
     assert salons[code]["joueurs"].count("Alice") == 1
 
 def test_voter_carte():
     salons = {}
-    code = creer_salon(salons, "Alice")
-    definir_regle_de_validation(salons, code, "stricte")
+    code = creer_salon(salons, "Alice", "Projet test")
+    definir_regle_de_validation(salons, code, "stricte", "US test")
     succes = voter(salons, code, "Alice", "5")
     assert succes is True
     assert salons[code]["votes"]["Alice"] == "5"
 
 def test_afficher_votes():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     rejoindre_salon(salons, code, "Bob")
-    definir_regle_de_validation(salons, code, "stricte")
+    definir_regle_de_validation(salons, code, "stricte", "US test")
     voter(salons, code, "Alice", "5")
     voter(salons, code, "Bob", "8")
     succes = afficher_votes(salons, code)
@@ -56,32 +60,32 @@ def test_afficher_votes():
 
 def test_afficher_votes_invalide():
     salons = {}
-    creer_salon(salons, "Alice")
+    creer_salon(salons, "Alice", "Projet test")
     succes = afficher_votes(salons, "99999")
     assert succes is False
 
 def test_tous_ont_vote():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     rejoindre_salon(salons, code, "Bob")
-    definir_regle_de_validation(salons, code, "stricte")
+    definir_regle_de_validation(salons, code, "stricte", "US test")
     voter(salons, code, "Alice", "5")
     voter(salons, code, "Bob", "8")
     assert tous_ont_vote(salons[code]) is True
 
 def test_tous_ont_vote_invalide():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     rejoindre_salon(salons, code, "Bob")
-    definir_regle_de_validation(salons, code, "stricte")
+    definir_regle_de_validation(salons, code, "stricte", "US test")
     voter(salons, code, "Alice", "5")
     assert tous_ont_vote(salons[code]) is False
 
 def test_nouveau_tour():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     rejoindre_salon(salons, code, "Bob")
-    definir_regle_de_validation(salons, code, "stricte")
+    definir_regle_de_validation(salons, code, "stricte", "US test")
     voter(salons, code, "Alice", "5")
     voter(salons, code, "Bob", "8")
     afficher_votes(salons, code)
@@ -95,23 +99,23 @@ def test_nouveau_tour():
 
 def test_nouveau_tour_invalide():
     salons = {}
-    creer_salon(salons, "Alice")
+    creer_salon(salons, "Alice", "Projet test")
     succes = nouveau_tour(salons, "99999")
     assert succes is False
 
 def test_definir_regle_de_validation():
     salons = {}
-    code = creer_salon(salons, "Alice")
-    succes = definir_regle_de_validation(salons, code, "stricte")
+    code = creer_salon(salons, "Alice", "Projet test")
+    succes = definir_regle_de_validation(salons, code, "stricte", "US test")
     assert succes is True
     assert salons[code]["regle_de_validation"] == "stricte"
     assert salons[code]["tour_demarre"] is True
 
 def test_definir_regle_de_validation_invalide():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     regle_invalide = "règle invalide"
-    succes = definir_regle_de_validation(salons, code, regle_invalide)
+    succes = definir_regle_de_validation(salons, code, regle_invalide, "US test")
     assert succes is False
     assert salons[code]["regle_de_validation"] is None
     assert salons[code]["tour_demarre"] is False
@@ -125,11 +129,11 @@ def test_definir_regle_de_validation_invalide():
 # d'abord le tour 1 (tout le monde vote "?"), puis on joue le tour 2.
 def partie_terminee(regle, votes):
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     for joueur in votes:
         if joueur != "Alice":
             rejoindre_salon(salons, code, joueur)
-    definir_regle_de_validation(salons, code, regle)
+    definir_regle_de_validation(salons, code, regle, "US test")
     if regle != "stricte":
         for joueur in votes:
             voter(salons, code, joueur, "?")
@@ -236,22 +240,22 @@ def test_majorite_relative_egalite():
 
 def test_stricte_au_premier_tour_supprimee():
     salons = {}
-    code = creer_salon(salons, "Alice")
-    assert definir_regle_de_validation(salons, code, "stricte au premier tour") is False
+    code = creer_salon(salons, "Alice", "Projet test")
+    assert definir_regle_de_validation(salons, code, "stricte au premier tour", "US test") is False
 
 def test_toutes_les_regles_choisissables_des_le_depart():
     for regle in ("stricte", "moyenne", "médiane", "majorité absolue", "majorité relative"):
         salons = {}
-        code = creer_salon(salons, "Alice")
-        assert definir_regle_de_validation(salons, code, regle) is True
+        code = creer_salon(salons, "Alice", "Projet test")
+        assert definir_regle_de_validation(salons, code, regle, "US test") is True
         assert salons[code]["tour_demarre"] is True
 
 def test_premier_tour_toujours_en_stricte():
     # Règle choisie : moyenne, mais au tour 1 c'est la stricte qui s'applique
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     rejoindre_salon(salons, code, "Bob")
-    definir_regle_de_validation(salons, code, "moyenne")
+    definir_regle_de_validation(salons, code, "moyenne", "US test")
     assert regle_du_tour(salons[code]) == "stricte"
     voter(salons, code, "Alice", "5")
     voter(salons, code, "Bob", "8")
@@ -261,9 +265,9 @@ def test_premier_tour_toujours_en_stricte():
 
 def test_premier_tour_unanime_victoire_retour_au_choix():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     rejoindre_salon(salons, code, "Bob")
-    definir_regle_de_validation(salons, code, "moyenne")
+    definir_regle_de_validation(salons, code, "moyenne", "US test")
     voter(salons, code, "Alice", "5")
     voter(salons, code, "Bob", "5")
     afficher_votes(salons, code)
@@ -276,9 +280,9 @@ def test_premier_tour_unanime_victoire_retour_au_choix():
 
 def test_echec_premier_tour_passe_a_la_regle_choisie():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     rejoindre_salon(salons, code, "Bob")
-    definir_regle_de_validation(salons, code, "moyenne")
+    definir_regle_de_validation(salons, code, "moyenne", "US test")
     voter(salons, code, "Alice", "5")
     voter(salons, code, "Bob", "8")
     afficher_votes(salons, code)
@@ -290,9 +294,9 @@ def test_echec_premier_tour_passe_a_la_regle_choisie():
 
 def test_echec_stricte_reste_en_stricte():
     salons = {}
-    code = creer_salon(salons, "Alice")
+    code = creer_salon(salons, "Alice", "Projet test")
     rejoindre_salon(salons, code, "Bob")
-    definir_regle_de_validation(salons, code, "stricte")
+    definir_regle_de_validation(salons, code, "stricte", "US test")
     voter(salons, code, "Alice", "5")
     voter(salons, code, "Bob", "8")
     afficher_votes(salons, code)
@@ -311,3 +315,171 @@ def test_echec_regle_autre_relance_avec_la_meme_regle():
     assert salon["tour"] == 3
     assert salon["regle_de_validation"] == "moyenne"
     assert salon["tour_demarre"] is True
+
+
+# Tests US-05 (paramètres de session)
+
+# --- nom du projet ---
+
+def test_projet_bien_enregistre():
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    assert salons[code]["projet"] == "Appli CAPI"
+
+def test_projet_vide_pas_de_salon():
+    # le nom du projet est obligatoire, sans lui on ne crée rien
+    salons = {}
+    code = creer_salon(salons, "Hicham", "")
+    assert code is None
+    assert len(salons) == 0
+
+def test_projet_juste_des_espaces():
+    # "   " c'est pareil que vide pour nous
+    salons = {}
+    code = creer_salon(salons, "Hicham", "   ")
+    assert code is None
+
+
+# --- nom de l'US ---
+
+def test_us_sans_nom_refusee():
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    ok = definir_regle_de_validation(salons, code, "stricte", "")
+    assert ok is False
+    # le tour ne doit pas avoir démarré
+    assert salons[code]["tour_demarre"] is False
+
+def test_us_gardee_quand_on_relance():
+    # le vote rate -> on revote sur la même US donc le nom reste
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    rejoindre_salon(salons, code, "Samantha")
+    definir_regle_de_validation(salons, code, "stricte", "US-05 paramètres")
+    voter(salons, code, "Hicham", "3")
+    voter(salons, code, "Samantha", "8")
+    afficher_votes(salons, code)
+    nouveau_tour(salons, code)
+    assert salons[code]["nom_us"] == "US-05 paramètres"
+
+def test_us_videe_apres_victoire():
+    # le vote passe -> on passe à l'US suivante, il faudra en ressaisir une
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    rejoindre_salon(salons, code, "Samantha")
+    definir_regle_de_validation(salons, code, "stricte", "US-05 paramètres")
+    voter(salons, code, "Hicham", "5")
+    voter(salons, code, "Samantha", "5")
+    afficher_votes(salons, code)
+    nouveau_tour(salons, code)
+    assert salons[code]["nom_us"] is None
+
+
+# --- sécurité des pseudos ---
+
+def test_voler_le_pseudo_du_createur():
+    # c'est le bug qu'on avait trouvé : quelqu'un rentre "Hicham" + le code
+    # et prenait la main sur le salon
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    ok = rejoindre_salon(salons, code, "Hicham")
+    assert ok is False
+
+def test_pseudo_avec_majuscules_et_espaces():
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    rejoindre_salon(salons, code, "Samantha")
+    # même pseudo mais écrit autrement, doit être refusé quand même
+    assert rejoindre_salon(salons, code, "samantha") is False
+    assert rejoindre_salon(salons, code, " SAMANTHA ") is False
+    assert len(salons[code]["joueurs"]) == 2
+
+def test_pseudo_vide():
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    assert rejoindre_salon(salons, code, "") is False
+    assert rejoindre_salon(salons, code, "    ") is False
+
+
+# --- timer ---
+
+def test_pas_de_timer_par_defaut():
+    # le créateur n'est pas obligé d'en mettre un
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    definir_regle_de_validation(salons, code, "stricte", "US-05 paramètres")
+    assert salons[code]["duree_timer"] is None
+    assert temps_restant(salons[code]) is None
+
+def test_timer_qui_tourne():
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    definir_regle_de_validation(salons, code, "stricte", "US-05 paramètres", 60)
+    reste = temps_restant(salons[code])
+    # on vient juste de lancer donc il reste quasiment 60 s
+    assert 55 <= reste <= 60
+
+def test_timer_depasse():
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    definir_regle_de_validation(salons, code, "stricte", "US-05 paramètres", 30)
+    # on triche un peu : on fait comme si le tour avait commencé il y a 45 s
+    salons[code]["debut_timer"] = time.time() - 45
+    assert temps_restant(salons[code]) < 0
+
+def test_timer_depasse_on_peut_encore_voter():
+    # le timer c'est juste un indicateur, il ne bloque rien
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    definir_regle_de_validation(salons, code, "stricte", "US-05 paramètres", 30)
+    salons[code]["debut_timer"] = time.time() - 100
+    assert voter(salons, code, "Hicham", "8") is True
+
+
+# --- départ des joueurs ---
+
+def test_createur_part_ordre_alphabetique():
+    # Samantha crée, Yanis et Inès arrivent après
+    # quand Samantha part c'est Inès qui récupère (I avant Y)
+    salons = {}
+    code = creer_salon(salons, "Samantha", "Appli CAPI")
+    rejoindre_salon(salons, code, "Yanis")
+    rejoindre_salon(salons, code, "Inès")
+    quitter_salon(salons, code, "Samantha")
+    assert salons[code]["createur"] == "Inès"
+    assert "Samantha" not in salons[code]["joueurs"]
+
+def test_joueur_normal_part():
+    # si c'est pas le créateur qui part, rien ne change pour le créateur
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    rejoindre_salon(salons, code, "Mathis")
+    quitter_salon(salons, code, "Mathis")
+    assert salons[code]["createur"] == "Hicham"
+    assert salons[code]["joueurs"] == ["Hicham"]
+
+def test_pseudo_libre_apres_depart():
+    # Mathis part puis revient avec le même pseudo, ça doit marcher
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    rejoindre_salon(salons, code, "Mathis")
+    quitter_salon(salons, code, "Mathis")
+    assert rejoindre_salon(salons, code, "Mathis") is True
+
+def test_dernier_joueur_part():
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    quitter_salon(salons, code, "Hicham")
+    # plus personne dedans -> le salon disparaît
+    assert code not in salons
+
+
+# --- codes de salon ---
+
+def test_pas_deux_fois_le_meme_code():
+    # avant on pouvait tomber 2 fois sur le même code et écraser un salon
+    # avec 200 salons la proba d'avoir un doublon est grosse donc bon test
+    salons = {}
+    for i in range(200):
+        creer_salon(salons, "Hicham", "Projet " + str(i))
+    assert len(salons) == 200
