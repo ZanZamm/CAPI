@@ -8,6 +8,7 @@
 | Outil | Modèle (si connu) | Mode (autocomplétion, chat, agent) |
 |---|---|---|
 | Gemini | Argon | chat |
+| Claude | Opus | chat |
 
 Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : <oui : chemin / non>
 
@@ -76,7 +77,61 @@ Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : <ou
 - **Ce que nous avons vérifié** : <Test manuel avec deux joueurs pour vérifier l'enregistrement du vote>
 - **Ce que nous avons changé ou rejeté, et pourquoi** :
 
+### 2026-12-19 : <Fonctions d'arrondi et de comptage des votes> (US-04)
 
+- **Demande (résumé fidèle)** : <Ecrire une fonction arrondir_valeur qui arrondi à l'inférieur jusqu'à x,5 compris et au supérieur au dessus, et une fonction compter_votes qui retourne un dictionnaire avec le nombre de votes pour chaque carte>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-19 : <Calcul de la valeur retenue selon la règle choisie (moyenne, médiane, majorité absolue, majorité relative)> (US-04)
+
+- **Demande (résumé fidèle)** : <Compléter les règles qui étaient en commentaire dans resultat_tour en créant une fonction calculer_valeur_resultat qui renvoie la valeur retenue ou None si le tour est invalide (carte "?" ou "☕", pas de majorité, égalité...)>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <nous avons ajouté "valeur_resultat" dans le salon pour pouvoir l'afficher dans l'app>
+
+### 2026-12-19 : <Affichage du résultat du tour selon la règle dans streamlit> (US-04)
+
+- **Demande (résumé fidèle)** : <Afficher un message différent selon la règle et si le tour est valide ou non, avec la valeur retenue>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Test manuel avec plusieurs joueurs sur chaque règle>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-19 : <Tests unitaires des règles annexes> (US-04)
+
+- **Demande (résumé fidèle)** : <Aide pour faire une fonction partie_terminee pour pas réécrire la même chose dans chaque test, puis nous avons écrit les tests pour la moyenne, la médiane et les majorités>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Lecture du code généré et lancement de pytest>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-19 : <Mise en conformité des règles avec notre schéma> (US-02)
+
+- **Demande (résumé fidèle)** : <Nous avons fourni notre schéma des règles avec les fichiers app, fonctionnement et tests (V1 et version modifiée) pour que le code respecte le schéma sans créer de conflit sur github>
+- **Résultat** : <rejeté>
+- **Ce que nous avons vérifié** : <Lecture du code généré>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <l'IA avait mal compris le schéma, elle gardait "stricte au premier tour" et bloquait les autres règles au tour 1, nous avons donc réexpliqué le schéma>
+
+### 2026-12-19 : <Premier tour forcément en stricte et suppression de "stricte au premier tour"> (US-02)
+
+- **Demande (résumé fidèle)** : <Après avoir réexpliqué que toutes les règles peuvent être choisies dès le début mais que le premier tour se fait toujours en stricte, retirer "stricte au premier tour" et adapter les trois fichiers (fonction regle_du_tour, nouveau_tour...)>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-19 : <Adaptation des tests unitaires au schéma> (US-02)
+
+- **Demande (résumé fidèle)** : <Adapter partie_terminee pour rater le premier tour avant de tester une autre règle et ajouter les tests du schéma (victoire, échec, règle stricte...)>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture du code généré et lancement de pytest>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-19 : <Relecture des trois fichiers avant le push> (US-02)
+
+- **Demande (résumé fidèle)** : <Demander si les fichiers app, fonctionnement et tests étaient bons avant de les push>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture des remarques de l'IA>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <l'IA a signalé l'unanimité sur "☕" et les codes de salon en double, nous l'avons noté pour plus tard>
 
 ## Bilan (à compléter en séance 4, 3 lignes)
 
