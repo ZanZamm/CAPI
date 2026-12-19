@@ -133,6 +133,55 @@ Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : <ou
 - **Ce que nous avons vérifié** : <Lecture des remarques de l'IA>
 - **Ce que nous avons changé ou rejeté, et pourquoi** : <l'IA a signalé l'unanimité sur "☕" et les codes de salon en double, nous l'avons noté pour plus tard>
 
+### 2026-12-19 : <Réflexion sur le contenu des paramètres de session> (US-05)
+
+- **Demande (résumé fidèle)** : <Nous avons donné à l'IA notre liste de besoins pour l'US-05 (nom du projet, nom de l'US, sécurité sur les pseudos, actualisation automatique, timer) en lui demandant de reformuler ce qu'elle comprenait et de proposer des idées en plus>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Relecture des propositions avant de coder>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <Nous avons gardé la couronne pour le créateur et la vérification des codes de salon déjà pris. Nous avons rejeté le bouton pour exclure un joueur et l'historique des votes pour l'instant (l'historique sera fait avec l'US-06). Pour le timer nous avons préféré un simple indicateur plutôt que de bloquer les votes>
+
+### 2026-12-19 : <Nom du projet obligatoire et code de salon unique> (US-05)
+
+- **Demande (résumé fidèle)** : <Ajouter un champ nom du projet obligatoire à la création du salon, l'afficher dans le salon et le stocker pour l'historisation plus tard. Empêcher aussi qu'un nouveau salon prenne le code d'un salon déjà existant>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-19 : <Nom de l'US obligatoire avant chaque vote> (US-05)
+
+- **Demande (résumé fidèle)** : <Demander au créateur le nom de l'US à estimer en même temps que le choix de la règle, le garder si le tour est relancé et le vider quand on passe à une nouvelle US>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-19 : <Sécurité des pseudos et départ du créateur> (US-05)
+
+- **Demande (résumé fidèle)** : <Pendant nos tests nous avons vu qu'en entrant le pseudo d'un autre joueur et le même code on pouvait prendre sa place (même celle du créateur). Nous avons demandé à bloquer les pseudos identiques, puis à libérer le pseudo quand un joueur quitte et à passer le rôle de créateur au joueur suivant dans l'ordre alphabétique>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <Au départ seuls les pseudos identiques étaient bloqués, nous avons fait ignorer les majuscules et les espaces ("Alice" et "alice ") et supprimer le salon quand le dernier joueur part>
+
+### 2026-12-19 : <Actualisation automatique du salon> (US-05)
+
+- **Demande (résumé fidèle)** : <Demander comment actualiser la page de chaque joueur automatiquement sans faire planter streamlit, l'IA nous a proposé st.fragment qui rafraîchit seulement le salon toutes les 2 secondes>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Test manuel avec deux joueurs sur deux navigateurs>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <Nous avons retiré le bouton actualiser qui ne servait plus et mis le choix de la règle dans un formulaire pour que le nom de l'US ne s'efface pas pendant la saisie>
+
+### 2026-12-19 : <Timer indicatif et couronne du créateur> (US-05)
+
+- **Demande (résumé fidèle)** : <Ajouter un timer au choix du créateur pour chaque tour (ou aucun), qui passe en rouge quand le temps est dépassé sans bloquer les votes, et afficher une couronne à côté du créateur dans la liste des joueurs>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-19 : <Mise à jour des tests unitaires pour l'US-05> (US-05)
+
+- **Demande (résumé fidèle)** : <Adapter les anciens tests aux nouveaux paramètres (nom du projet, nom de l'US) et ajouter des tests sur les pseudos, le départ du créateur, le code de salon unique et le timer>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Lancement de pytest>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <Nous avons dû comprendre monkeypatch pour forcer le tirage du code de salon dans le test>
+
 ## Bilan (à compléter en séance 4, 3 lignes)
 
 - Nombre d'entrées et de propositions rejetées ou corrigées :

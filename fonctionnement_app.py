@@ -1,4 +1,5 @@
 import random
+import time
 
 cartes = ["0", "1", "2", "3", "5", "8", "13", "20", "40", "100", "?", "☕"]
 
@@ -10,9 +11,15 @@ regles_de_validation = [
     "majorité relative",
 ]
 
-# Création de salon (US-011)
-def creer_salon(salons, pseudo):
+# Création de salon avec nom de projet obligatoire et code unique (US-011 + US-05)
+def creer_salon(salons, pseudo, projet):
+    pseudo = pseudo.strip()
+    projet = projet.strip()
+    if not pseudo or not projet:
+        return None
     code = str(random.randint(1000, 9999))
+    while code in salons:
+        code = str(random.randint(1000, 9999))
     salons[code] = {
         "createur": pseudo,
         "joueurs": [pseudo],
@@ -23,26 +30,67 @@ def creer_salon(salons, pseudo):
         "tour_demarre": False,
         "resultat_tour": None,
         "valeur_resultat": None,
+        "projet": projet,
+        "nom_us": None,
+        "duree_timer": None,
+        "debut_timer": None,
     }
     return code
 
-# Rejoindre un salon via un code (US-011)
+# Vérifier si un pseudo est déjà pris dans le salon, sans tenir compte des majuscules/espaces (US-05)
+def pseudo_deja_pris(salon, pseudo):
+    pseudo = pseudo.strip().lower()
+    return any(joueur.lower() == pseudo for joueur in salon["joueurs"])
+
+# Rejoindre un salon via un code, refusé si le pseudo est déjà utilisé (US-011 + US-05)
 def rejoindre_salon(salons, code, pseudo):
-    if code in salons:
-        if pseudo not in salons[code]["joueurs"]:
-            salons[code]["joueurs"].append(pseudo)
-            salons[code]["votes"][pseudo] = None
+    pseudo = pseudo.strip()
+    if code in salons and pseudo and not pseudo_deja_pris(salons[code], pseudo):
+        salons[code]["joueurs"].append(pseudo)
+        salons[code]["votes"][pseudo] = None
         return True
     return False
 
-# Sélectionner une règle de validation (US-02)
-def definir_regle_de_validation(salons, code, regle):
+# Quitter un salon : libère le pseudo, le rôle de créateur passe au joueur suivant
+# dans l'ordre alphabétique, le salon est supprimé s'il est vide (US-05)
+def quitter_salon(salons, code, pseudo):
+    if code not in salons or pseudo not in salons[code]["joueurs"]:
+        return False
+    salon = salons[code]
+    salon["joueurs"].remove(pseudo)
+    salon["votes"].pop(pseudo, None)
+    if not salon["joueurs"]:
+        del salons[code]
+    elif salon["createur"] == pseudo:
+        salon["createur"] = sorted(salon["joueurs"], key=str.lower)[0]
+    return True
+
+# Démarrer (ou non) le timer du tour, simple indicateur (US-05)
+def lancer_timer(salon, duree_timer):
+    salon["duree_timer"] = duree_timer
+    salon["debut_timer"] = time.time() if duree_timer else None
+
+# Temps restant en secondes (négatif si dépassé), None s'il n'y a pas de timer (US-05)
+def temps_restant(salon, maintenant=None):
+    if not salon.get("duree_timer") or salon.get("debut_timer") is None:
+        return None
+    if maintenant is None:
+        maintenant = time.time()
+    return int(salon["duree_timer"] - (maintenant - salon["debut_timer"]))
+
+# Sélectionner une règle de validation + nom de l'US obligatoire + timer (US-02 + US-05)
+def definir_regle_de_validation(salons, code, regle, nom_us, duree_timer=None):
     if code not in salons or regle not in regles_de_validation:
         return False
+    nom_us = nom_us.strip()
+    if not nom_us:
+        return False
     salons[code]["regle_de_validation"] = regle
+    salons[code]["nom_us"] = nom_us
     salons[code]["tour_demarre"] = True
     salons[code]["resultat_tour"] = None
     salons[code]["valeur_resultat"] = None
+    lancer_timer(salons[code], duree_timer)
     return True
 
 # Règle réellement appliquée pour le tour en cours (schéma) :
@@ -94,7 +142,7 @@ def calculer_valeur_resultat(salon):
     votes_joueurs = [salon["votes"][joueur] for joueur in salon["joueurs"]]
 
     if regle == "stricte":
-        if len(set(votes_joueurs)) == 1 and votes_joueurs[0] not in ("?", "☕"):
+        if len(set(votes_joueurs)) == 1 and votes_joueurs[0] != "?":
             return votes_joueurs[0]
         return None
 
@@ -166,8 +214,8 @@ def afficher_votes(salons, code):
         return True
     return False
 
-# Recommencer un nouveau tour ou relancer un tour (US-02)
-def nouveau_tour(salons, code):
+# Recommencer un nouveau tour ou relancer un tour (US-02 + US-05)
+def nouveau_tour(salons, code, duree_timer=None):
     if code not in salons:
         return False
     salon = salons[code]
@@ -179,14 +227,17 @@ def nouveau_tour(salons, code):
     for joueur in salon["joueurs"]:
         salon["votes"][joueur] = None
 
-    # Tour valide -> Nouveau tour : tour 1 et retour au choix de la règle
+    # Tour valide -> Nouveau tour : tour 1, retour au choix de la règle et d'une nouvelle US
     if resultat_precedent is True:
         salon["tour"] = 1
         salon["regle_de_validation"] = None
+        salon["nom_us"] = None
         salon["tour_demarre"] = False
-    # Tour invalide -> Relance un tour : tour + 1 avec la règle choisie au départ
+        lancer_timer(salon, None)
+    # Tour invalide -> Relance un tour : tour + 1, même règle, même US, nouveau timer au choix
     else:
         salon["tour"] = salon.get("tour", 1) + 1
         salon["tour_demarre"] = True
+        lancer_timer(salon, duree_timer)
 
     return True
