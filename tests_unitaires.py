@@ -1,17 +1,22 @@
-import time
-
 from fonctionnement_app import (
     creer_salon,
     rejoindre_salon,
     quitter_salon,
-    voter,
-    afficher_votes,
-    tous_ont_vote,
-    nouveau_tour,
     definir_regle_de_validation,
     regle_du_tour,
+    voter,
+    tous_ont_vote,
+    afficher_votes,
+    nouveau_tour,
+    reprendre_apres_pause,
+    anciens_joueurs_libres,
     temps_restant,
 )
+from historique import exporter_json, exporter_excel, lire_sauvegarde, regrouper_par_us
+import aide_decision as aide
+
+import time
+import pytest
 
 def test_creer_salon():
     salons = {}
@@ -483,3 +488,260 @@ def test_pas_deux_fois_le_meme_code():
     for i in range(200):
         creer_salon(salons, "Hicham", "Projet " + str(i))
     assert len(salons) == 200
+
+# Hicham crée le salon, Samantha rejoint, le vote est lancé
+def salon_de_base(regle="stricte"):
+    salons = {}
+    code = creer_salon(salons, "Hicham", "Appli CAPI")
+    rejoindre_salon(salons, code, "Samantha")
+    definir_regle_de_validation(salons, code, regle, "US-06 historique")
+    return salons, code
+
+def jouer(salons, code, vote_hicham, vote_samantha):
+    voter(salons, code, "Hicham", vote_hicham)
+    voter(salons, code, "Samantha", vote_samantha)
+    afficher_votes(salons, code)
+
+# une ligne d'historique écrite à la main pour les tests de stats
+def tour(us, numero, resultat, valeur, votes):
+    return {"us": us, "tour": numero, "regle": "stricte", "resultat": resultat,
+            "valeur": valeur, "date": "2026-12-20 14:00", "duree_min": 2.0, "votes": votes}
+
+
+# --- historique ---
+
+def test_rien_dans_l_historique_tant_que_pas_revele():
+    salons, code = salon_de_base()
+    voter(salons, code, "Hicham", "5")
+    voter(salons, code, "Samantha", "8")
+    assert salons[code]["historique"] == []
+
+def test_tour_ajoute_quand_on_revele():
+    salons, code = salon_de_base()
+    jouer(salons, code, "5", "8")
+    ligne = salons[code]["historique"][0]
+    assert ligne["us"] == "US-06 historique"
+    assert ligne["resultat"] == "invalide"
+    assert ligne["votes"] == {"Hicham": "5", "Samantha": "8"}
+
+def test_votes_gardes_apres_nouveau_tour():
+    # nouveau_tour remet les votes à None, l'historique doit quand même garder les anciens
+    salons, code = salon_de_base()
+    jouer(salons, code, "5", "8")
+    nouveau_tour(salons, code)
+    assert salons[code]["historique"][0]["votes"]["Hicham"] == "5"
+
+def test_json_aller_retour():
+    salons, code = salon_de_base()
+    jouer(salons, code, "5", "5")
+    texte = exporter_json(salons[code])
+    relu = lire_sauvegarde("partie.json", texte.encode("utf-8"))
+    assert relu["projet"] == "Appli CAPI"
+    assert relu["createur"] == "Hicham"
+    assert relu["historique"][0]["valeur"] == "5"
+
+def test_json_casse():
+    with pytest.raises(ValueError):
+        lire_sauvegarde("partie.json", b"{pas du json")
+
+def test_json_sans_projet():
+    # JSON valide mais pas une de nos sauvegardes
+    with pytest.raises(ValueError):
+        lire_sauvegarde("partie.json", b'{"createur": "Hicham", "historique": []}')
+
+def test_excel_aller_retour():
+    salons, code = salon_de_base()
+    jouer(salons, code, "3", "8")
+    nouveau_tour(salons, code)
+    jouer(salons, code, "5", "5")
+    relu = lire_sauvegarde("partie.xlsx", exporter_excel(salons[code]))
+    assert relu["createur"] == "Hicham"
+    assert len(relu["historique"]) == 2
+    assert relu["historique"][0]["votes"] == {"Hicham": "3", "Samantha": "8"}
+    assert relu["historique"][0]["valeur"] is None
+    assert relu["historique"][1]["tour"] == 2
+    assert relu["historique"][1]["valeur"] == "5"
+
+def test_fichier_pas_json_ni_excel():
+    with pytest.raises(ValueError):
+        lire_sauvegarde("partie.txt", b"bonjour")
+
+
+# --- reprise d'une partie ---
+
+def test_reprise_garde_l_historique():
+    salons, code = salon_de_base()
+    jouer(salons, code, "5", "5")
+    sauvegarde = lire_sauvegarde("partie.json", exporter_json(salons[code]).encode("utf-8"))
+
+    nouveaux_salons = {}
+    nouveau_code = creer_salon(nouveaux_salons, sauvegarde["createur"], sauvegarde["projet"], sauvegarde["historique"])
+    assert nouveaux_salons[nouveau_code]["createur"] == "Hicham"
+    assert len(nouveaux_salons[nouveau_code]["historique"]) == 1
+
+def test_anciens_noms_proposes():
+    salons, code = salon_de_base()
+    jouer(salons, code, "5", "5")
+    sauvegarde = lire_sauvegarde("partie.json", exporter_json(salons[code]).encode("utf-8"))
+    nouveaux_salons = {}
+    nouveau_code = creer_salon(nouveaux_salons, "Hicham", "Appli CAPI", sauvegarde["historique"])
+    # Hicham est déjà dedans (créateur), il ne reste que Samantha à proposer
+    assert anciens_joueurs_libres(nouveaux_salons[nouveau_code]) == ["Samantha"]
+    rejoindre_salon(nouveaux_salons, nouveau_code, "Samantha")
+    assert anciens_joueurs_libres(nouveaux_salons[nouveau_code]) == []
+
+
+# --- carte café ---
+
+def test_tout_le_monde_cafe_pause():
+    salons, code = salon_de_base()
+    jouer(salons, code, "☕", "☕")
+    assert salons[code]["en_pause"] is True
+    # avant c'était validé avec "☕" comme valeur en stricte
+    assert salons[code]["resultat_tour"] is None
+    assert salons[code]["valeur_resultat"] is None
+
+def test_un_seul_cafe_pas_de_pause():
+    salons, code = salon_de_base()
+    jouer(salons, code, "5", "☕")
+    assert salons[code]["en_pause"] is False
+    assert salons[code]["resultat_tour"] is False
+
+def test_pas_de_vote_pendant_la_pause():
+    salons, code = salon_de_base()
+    jouer(salons, code, "☕", "☕")
+    assert voter(salons, code, "Hicham", "5") is False
+
+def test_reprendre_apres_la_pause():
+    salons, code = salon_de_base()
+    jouer(salons, code, "☕", "☕")
+    reprendre_apres_pause(salons, code)
+    salon = salons[code]
+    assert salon["en_pause"] is False
+    assert salon["tour"] == 1                      # même tour
+    assert salon["nom_us"] == "US-06 historique"   # même US
+    assert salon["votes"]["Hicham"] is None
+    assert voter(salons, code, "Hicham", "5") is True
+
+def test_pause_cafe_dans_l_historique():
+    salons, code = salon_de_base()
+    jouer(salons, code, "☕", "☕")
+    assert salons[code]["historique"][0]["resultat"] == "pause café"
+
+
+# --- aide à la décision : le tour ---
+
+def test_resume_sans_les_points_d_interrogation():
+    resume = aide.resume_des_votes({"Hicham": "3", "Samantha": "8", "Inès": "?", "Mathis": "5"})
+    assert resume["nb_votes"] == 3
+    assert resume["minimum"] == 3
+    assert resume["maximum"] == 8
+    assert resume["mediane"] == 5
+
+def test_votes_extremes():
+    extremes = aide.votes_extremes({"Hicham": "3", "Samantha": "13", "Inès": "5", "Mathis": "3"})
+    assert extremes["bas"] == "3"
+    assert extremes["joueurs_bas"] == ["Hicham", "Mathis"]
+    assert extremes["joueurs_haut"] == ["Samantha"]
+
+def test_pas_d_extremes_si_tout_le_monde_pareil():
+    assert aide.votes_extremes({"Hicham": "5", "Samantha": "5"}) is None
+
+def test_consensus():
+    # 3, 5, 5, 8 tiennent sur 3 cartes qui se suivent -> 100 %
+    assert aide.indice_de_consensus({"Hicham": "3", "Samantha": "5", "Inès": "5", "Mathis": "8"}) == 100
+    # 3, 5, 8, 40, 100 -> au mieux 3 votes sur 5 -> 60 %
+    assert aide.indice_de_consensus({"Hicham": "3", "Samantha": "5", "Inès": "8", "Mathis": "40", "Yanis": "100"}) == 60
+
+def test_intervalle_du_tour_avec_un_vote_isole():
+    # l'exemple qu'on avait en tête : Yanis met 40 alors que tout le monde est vers 5
+    votes = {"Hicham": "3", "Samantha": "5", "Inès": "5", "Mathis": "8", "Yanis": "40"}
+    intervalle = aide.intervalle_du_tour(votes)
+    assert intervalle["bas"] == "3"
+    assert intervalle["haut"] == "8"
+    assert intervalle["isoles"] == {"Yanis": "40"}
+
+def test_intervalle_du_tour_pas_assez_de_votes():
+    votes = {"Hicham": "3", "Samantha": "5", "Inès": "5", "Yanis": "40"}
+    assert aide.intervalle_du_tour(votes) is None
+
+def test_intervalle_du_tour_personne_d_isole():
+    votes = {"Hicham": "3", "Samantha": "5", "Inès": "5", "Mathis": "8", "Yanis": "8"}
+    assert aide.intervalle_du_tour(votes) is None
+
+
+# --- aide à la décision : le projet ---
+
+def cinq_us_estimees():
+    # US estimées à 2, 3, 5, 5 et 8
+    historique = []
+    for numero, valeur in enumerate(["2", "3", "5", "5", "8"]):
+        historique.append(tour(f"US {numero}", 1, "validé", valeur, {"Hicham": valeur, "Samantha": valeur}))
+    return historique
+
+def test_intervalle_du_projet():
+    plage = aide.intervalle_du_projet(cinq_us_estimees())
+    assert plage["bas"] == "3"
+    assert plage["haut"] == "5"
+
+def test_intervalle_du_projet_pas_assez_d_us():
+    assert aide.intervalle_du_projet(cinq_us_estimees()[:4]) is None
+
+def test_tour_au_dessus_des_habitudes():
+    votes = {"Hicham": "13", "Samantha": "20", "Inès": "13", "Mathis": "20", "Yanis": "13"}
+    assert aide.au_dessus_des_habitudes(cinq_us_estimees(), votes) is not None
+    # un tour "normal" ne déclenche rien
+    votes_normaux = {"Hicham": "3", "Samantha": "5", "Inès": "5", "Mathis": "3", "Yanis": "5"}
+    assert aide.au_dessus_des_habitudes(cinq_us_estimees(), votes_normaux) is None
+
+def test_regrouper_par_us():
+    historique = [
+        tour("US A", 1, "invalide", None, {"Hicham": "3", "Samantha": "8"}),
+        tour("US A", 2, "validé", "5", {"Hicham": "5", "Samantha": "5"}),
+        tour("US B", 1, "validé", "8", {"Hicham": "8", "Samantha": "8"}),
+    ]
+    groupes = regrouper_par_us(historique)
+    assert len(groupes) == 2
+    assert len(groupes[0]) == 2
+
+
+# --- stats personnelles ---
+
+def historique_deux_us():
+    # US A : Hicham 3 / Samantha 8 (raté) puis 5 / 5 (validé à 5)
+    # US B : 8 / 8 du premier coup
+    return [
+        tour("US A", 1, "invalide", None, {"Hicham": "3", "Samantha": "8"}),
+        tour("US A", 2, "validé", "5", {"Hicham": "5", "Samantha": "5"}),
+        tour("US B", 1, "validé", "8", {"Hicham": "8", "Samantha": "8"}),
+    ]
+
+def test_stats_perso_hicham():
+    stats = aide.stats_personnelles(historique_deux_us(), "Hicham")
+    assert stats["nb_us"] == 2
+    # US A : 3 au lieu de 5 -> 1 carte en dessous, US B : pile -> moyenne -0.5
+    assert stats["ecart_moyen"] == -0.5
+    assert stats["taux_concordance"] == 100
+    # il a été le plus bas 1 fois sur 3 tours
+    assert stats["taux_extremes"] == 33
+    # sur l'US A il s'est rapproché de la médiane
+    assert stats["taux_rapprochement"] == 100
+
+def test_stats_perso_samantha_surestime():
+    stats = aide.stats_personnelles(historique_deux_us(), "Samantha")
+    assert stats["ecart_moyen"] == 0.5
+
+def test_stats_perso_joueur_inconnu():
+    assert aide.stats_personnelles(historique_deux_us(), "Yanis") is None
+
+def test_stats_perso_retrouvees_apres_reprise():
+    # on joue, on sauvegarde, on recharge : Samantha doit retrouver les mêmes stats
+    salons, code = salon_de_base()
+    jouer(salons, code, "3", "8")
+    nouveau_tour(salons, code)
+    jouer(salons, code, "5", "5")
+    avant = aide.stats_personnelles(salons[code]["historique"], "Samantha")
+    relu = lire_sauvegarde("partie.xlsx", exporter_excel(salons[code]))
+    apres = aide.stats_personnelles(relu["historique"], "Samantha")
+    assert avant["ecart_moyen"] == apres["ecart_moyen"]
+    assert avant["taux_concordance"] == apres["taux_concordance"]
