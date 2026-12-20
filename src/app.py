@@ -3,8 +3,8 @@ import numpy as np
 import streamlit as st
 from matplotlib.ticker import MaxNLocator
 
-import src.aide_decision as aide
-from src.fonctionnement_app import (
+import aide_decision as aide
+from fonctionnement_app import (
     cartes,
     regles_de_validation,
     regle_du_tour,
@@ -21,7 +21,7 @@ from src.fonctionnement_app import (
     nouveau_tour,
     temps_restant,
 )
-from src.historique import exporter_json, exporter_excel, lire_sauvegarde, us_estimees
+from historique import exporter_json, exporter_excel, lire_sauvegarde, us_estimees
 
 # toute la largeur de l'écran pour profiter des bords (US-06)
 st.set_page_config(page_title="Planning Poker", page_icon="🃏", layout="wide")

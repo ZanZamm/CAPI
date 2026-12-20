@@ -1,7 +1,7 @@
 import random
 import time
 
-from src.historique import ajouter_tour, joueurs_de_l_historique
+from historique import ajouter_tour, joueurs_de_l_historique
 
 cartes = ["0", "1", "2", "3", "5", "8", "13", "20", "40", "100", "?", "☕"]
 

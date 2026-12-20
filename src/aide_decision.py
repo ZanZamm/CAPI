@@ -4,8 +4,8 @@
 import math
 import statistics
 
-from src.fonctionnement_app import cartes
-from src.historique import us_estimees, regrouper_par_us
+from fonctionnement_app import cartes
+from historique import us_estimees, regrouper_par_us
 
 # les cartes qui valent des points (sans "?" ni "☕")
 cartes_chiffrees = [carte for carte in cartes if carte.isdigit()]
