@@ -1,6 +1,8 @@
 import random
 import time
 
+from historique import ajouter_tour, joueurs_de_l_historique
+
 cartes = ["0", "1", "2", "3", "5", "8", "13", "20", "40", "100", "?", "☕"]
 
 regles_de_validation = [
@@ -12,7 +14,8 @@ regles_de_validation = [
 ]
 
 # Création de salon avec nom de projet obligatoire et code unique (US-011 + US-05)
-def creer_salon(salons, pseudo, projet):
+# + reprise d'une partie : on peut lui donner l'historique d'une sauvegarde (US-06)
+def creer_salon(salons, pseudo, projet, historique=None):
     pseudo = pseudo.strip()
     projet = projet.strip()
     if not pseudo or not projet:
@@ -34,6 +37,9 @@ def creer_salon(salons, pseudo, projet):
         "nom_us": None,
         "duree_timer": None,
         "debut_timer": None,
+        "historique": list(historique) if historique else [],
+        "en_pause": False,
+        "debut_us": None,
     }
     return code
 
@@ -50,6 +56,11 @@ def rejoindre_salon(salons, code, pseudo):
         salons[code]["votes"][pseudo] = None
         return True
     return False
+
+# Partie reprise : les anciens noms de l'historique que personne n'a encore repris (US-06)
+def anciens_joueurs_libres(salon):
+    anciens = joueurs_de_l_historique(salon.get("historique", []))
+    return [joueur for joueur in anciens if not pseudo_deja_pris(salon, joueur)]
 
 # Quitter un salon : libère le pseudo, le rôle de créateur passe au joueur suivant
 # dans l'ordre alphabétique, le salon est supprimé s'il est vide (US-05)
@@ -90,6 +101,7 @@ def definir_regle_de_validation(salons, code, regle, nom_us, duree_timer=None):
     salons[code]["tour_demarre"] = True
     salons[code]["resultat_tour"] = None
     salons[code]["valeur_resultat"] = None
+    salons[code]["debut_us"] = time.time()  # pour la durée d'estimation de l'US (US-06)
     lancer_timer(salons[code], duree_timer)
     return True
 
@@ -101,9 +113,15 @@ def regle_du_tour(salon):
     return salon.get("regle_de_validation")
 
 # Sélectionner une carte (US-012)
+# plus possible de changer son vote une fois les cartes révélées ou pendant la pause café (US-06)
 def voter(salons, code, pseudo, carte):
-    if code in salons and salons[code].get("tour_demarre") and pseudo in salons[code]["joueurs"]:
-        salons[code]["votes"][pseudo] = carte
+    if code not in salons:
+        return False
+    salon = salons[code]
+    if salon.get("cartes_visibles") or salon.get("en_pause"):
+        return False
+    if salon.get("tour_demarre") and pseudo in salon["joueurs"]:
+        salon["votes"][pseudo] = carte
         return True
     return False
 
@@ -114,6 +132,12 @@ def tous_ont_vote(salon):
         return False
     votes = salon.get("votes", {})
     return all(votes.get(joueur) is not None for joueur in joueurs)
+
+# Tout le monde a joué la carte café -> pause (US-06)
+def tout_le_monde_cafe(salon):
+    if not salon["joueurs"]:
+        return False
+    return all(salon["votes"].get(joueur) == "☕" for joueur in salon["joueurs"])
 
 # Arrondir une valeur : inférieur jusqu'à x,5 compris, supérieur au-dessus (US-04)
 def arrondir_valeur(valeur):
@@ -142,7 +166,7 @@ def calculer_valeur_resultat(salon):
     votes_joueurs = [salon["votes"][joueur] for joueur in salon["joueurs"]]
 
     if regle == "stricte":
-        if len(set(votes_joueurs)) == 1 and votes_joueurs[0] != "?":
+        if len(set(votes_joueurs)) == 1 and votes_joueurs[0] not in ("?", "☕"):
             return votes_joueurs[0]
         return None
 
@@ -206,13 +230,39 @@ def resultat_tour(salon):
     return False
 
 # Révéler les votes (US-013)
+# + pause si tout le monde joue ☕ et enregistrement du tour dans l'historique (US-06)
 def afficher_votes(salons, code):
-    if code in salons and tous_ont_vote(salons[code]):
-        salons[code]["cartes_visibles"] = True
-        salons[code]["resultat_tour"] = resultat_tour(salons[code])
-        salons[code]["valeur_resultat"] = calculer_valeur_resultat(salons[code])
+    if code not in salons or not tous_ont_vote(salons[code]):
+        return False
+    salon = salons[code]
+    salon["cartes_visibles"] = True
+
+    if tout_le_monde_cafe(salon):
+        salon["en_pause"] = True
+        salon["resultat_tour"] = None
+        salon["valeur_resultat"] = None
+        ajouter_tour(salon, regle_du_tour(salon), "pause café", None)
         return True
-    return False
+
+    salon["resultat_tour"] = resultat_tour(salon)
+    salon["valeur_resultat"] = calculer_valeur_resultat(salon)
+    if salon["resultat_tour"] is True:
+        ajouter_tour(salon, regle_du_tour(salon), "validé", salon["valeur_resultat"])
+    else:
+        ajouter_tour(salon, regle_du_tour(salon), "invalide", None)
+    return True
+
+# Fin de la pause café : on revote sur la même US, au même tour (US-06)
+def reprendre_apres_pause(salons, code):
+    if code not in salons or not salons[code].get("en_pause"):
+        return False
+    salon = salons[code]
+    salon["en_pause"] = False
+    salon["cartes_visibles"] = False
+    for joueur in salon["joueurs"]:
+        salon["votes"][joueur] = None
+    lancer_timer(salon, salon.get("duree_timer"))
+    return True
 
 # Recommencer un nouveau tour ou relancer un tour (US-02 + US-05)
 def nouveau_tour(salons, code, duree_timer=None):
@@ -224,6 +274,7 @@ def nouveau_tour(salons, code, duree_timer=None):
     salon["cartes_visibles"] = False
     salon["resultat_tour"] = None
     salon["valeur_resultat"] = None
+    salon["en_pause"] = False
     for joueur in salon["joueurs"]:
         salon["votes"][joueur] = None
 
