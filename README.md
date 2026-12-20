@@ -1,31 +1,63 @@
-# CAPI
-Sujet Capi (Conception agile M1-INFO)
-Binôme B3-1 (**Hicham Belghachem** et **Samantha Schneibel**)
+# CAPI — Planning Poker
 
-## Fichiers de l'app :
+Application web de Planning Poker développée en Python et Streamlit dans le cadre du sujet CAPI (Conception agile, M1-INFO, binôme **B3-1** : **Hicham Belghachem** et **Samantha Schneibel**).
 
-- **app.py** : Gère l'interface graphique (saisie du pseudo, boutons pour créer ou rejoindre un salon, affichage de la liste des joueurs connectés).
-- **fonctionnement_app.py** : Contient les fonctions de création de salon avec code aléatoire et d'ajout de joueur sans doublon.
-- **tests_unitaires.py** : Contient l'ensemble des tests unitaires avec pytest qui contrôle que nos critères d'acceptation sont bien respectés au sein de notre code (DoD)
-- **requirements.txt** : Contient l'ensemble des dépendances nécessaires au bon fonctionnement du code sur machine
+## Architecture du dépôt
 
-## Utilisation en local sur machine
+- **src/app.py** : Interface Streamlit (accueil, reprise de partie, onglets Vote / Statistiques / Mes statistiques, bandeau latéral et exports).
+- **src/fonctionnement_app.py** : Logique métier (salons, votes, pause café, timer, calcul des règles de validation et transitions de tours).
+- **src/historique.py** : Persistance et exports/imports JSON et Excel (`openpyxl`), regroupement par US et calcul des durées.
+- **src/aide_decision.py** : Indicateurs statistiques du tour, du projet et personnels (moyenne, médiane, consensus, intervalles, graphiques).
+- **tests/tests_unitaires.py** : Suite de tests unitaires `pytest` vérifiant les règles et critères d'acceptation (DoD).
+- **requirements.txt** : Dépendances Python nécessaires à l'exécution de l'application et des tests.
 
-Après avoir cloné le dépôt (git clone...) :
+## Installation et lancement
 
-- Il vous faudra en toute logique python ;) sur un IDE ou autre
+### Prérequis
+- **Git** (pour cloner le dépôt)
+- **Python** `>= 3.10` (avec `pip`)
 
-- Vous devez installer les différentes dépendances :
-  **pip install -r chemin_du_fichier/requirements.txt**
+### Commandes sur une machine neuve
 
-- Pour utiliser l'app en local il vous suffit de faire :
-  **python -m streamlit run chemin_du_fichier/app.py**
+```bash
 
-- Pour lancer les tests unitaires :
-  **python -m pytest chemin_du_fichier/tests_unitaires.py**
+# 1. Cloner le repo
+git clone https://github.com/ZanZamm/CAPI
+cd CAPI
 
+# 2. Vérifier l'installation de python et ses mises à jour
+python -m pip install --upgrade pip
 
+# 3. Installer les dépendances
+pip install -r requirements.txt
 
+# 4. Lancer l'app en local*
+python -m streamlit run app.py
 
+# 5. lancer les tests unitaires en local
+python -m streamlit run tests/tests_unitaires.py
 
+```
+## Format des fichiers JSON
 
+### Fichiers JSON d'exemple
+Des exemples de fichiers (backlog, sauvegarde et export final) sont disponibles dans le dossier [`exemples/`](./exemples/).
+
+### Règles implémentées et sélection
+- **Règles disponibles** : `stricte`, `moyenne` (arrondi : inférieur ou égal à `x.5` vers le bas, supérieur vers le haut), `médiane` (même règle d'arrondi), `majorité absolue`, `majorité relative`.
+- **Cartes spéciales** : `?` et `☕` invalident le calcul chiffré ; si tous les joueurs votent `☕`, la partie passe en pause et invite à sauvegarder.
+- **Comment les choisir** : au **tour 1**, la règle `stricte` est appliquée par défaut ; le créateur saisit le nom de l'US, choisit la règle cible et le timer éventuel dans l'onglet **Vote** (`Préparer le vote`). En cas d'échec, la règle choisie prend le relais dès le tour 2.
+
+## Documentation
+
+La documentation générée (notamment les décisions d'architecture) se trouve dans le dossier [`docs/adr/`](./docs/adr/).
+
+## Choix et limites
+
+Sauvegarde et reprise manuelles : l'export JSON/Excel couvre bien la pause café et la reprise de session, mais reste sensible aux retouches manuelles dans Excel (colonnes, types, durées).
+
+Règle stricte au tour 1 : force un premier alignement avant d'autoriser moyenne, médiane ou majorités, au prix d'un tour supplémentaire si l'équipe diverge d'emblée.
+
+Statistiques d'aide à la décision : excluent ? et ☕ et n'affichent certains intervalles qu'à partir d'un seuil minimal de votes ou d'US.
+
+Périmètre des fichiers : l'import de backlog JSON n'est pas encore intégré directement au flux de création de salon.
