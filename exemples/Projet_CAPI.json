@@ -1,0 +1,111 @@
+{
+  "projet": "Projet CAPI",
+  "createur": "Samantha SCHNEIBEL",
+  "date_export": "2026-12-20 15:22",
+  "historique": [
+    {
+      "us": "US-011 : Création de session",
+      "tour": 1,
+      "regle": "stricte",
+      "resultat": "invalide",
+      "valeur": null,
+      "date": "2026-12-20 15:18",
+      "duree_min": 0.3,
+      "votes": {
+        "Samantha SCHNEIBEL": "2",
+        "Hicham Belghachem": "5"
+      }
+    },
+    {
+      "us": "US-011 : Création de session",
+      "tour": 2,
+      "regle": "stricte",
+      "resultat": "validé",
+      "valeur": "2",
+      "date": "2026-12-20 15:18",
+      "duree_min": 0.6,
+      "votes": {
+        "Samantha SCHNEIBEL": "2",
+        "Hicham Belghachem": "2"
+      }
+    },
+    {
+      "us": "US-012 : Sélectionner une carte",
+      "tour": 1,
+      "regle": "stricte",
+      "resultat": "invalide",
+      "valeur": null,
+      "date": "2026-12-20 15:19",
+      "duree_min": 0.2,
+      "votes": {
+        "Samantha SCHNEIBEL": "1",
+        "Hicham Belghachem": "13"
+      }
+    },
+    {
+      "us": "US-012 : Sélectionner une carte",
+      "tour": 2,
+      "regle": "moyenne",
+      "resultat": "validé",
+      "valeur": "3",
+      "date": "2026-12-20 15:19",
+      "duree_min": 0.5,
+      "votes": {
+        "Samantha SCHNEIBEL": "1",
+        "Hicham Belghachem": "5"
+      }
+    },
+    {
+      "us": "US-013 : Afficher/Masquer les cartes",
+      "tour": 1,
+      "regle": "stricte",
+      "resultat": "invalide",
+      "valeur": null,
+      "date": "2026-12-20 15:20",
+      "duree_min": 0.2,
+      "votes": {
+        "Samantha SCHNEIBEL": "1",
+        "Hicham Belghachem": "20"
+      }
+    },
+    {
+      "us": "US-013 : Afficher/Masquer les cartes",
+      "tour": 2,
+      "regle": "médiane",
+      "resultat": "validé",
+      "valeur": "5",
+      "date": "2026-12-20 15:20",
+      "duree_min": 0.4,
+      "votes": {
+        "Samantha SCHNEIBEL": "2",
+        "Hicham Belghachem": "8"
+      }
+    },
+    {
+      "us": "US-02 : Règle de validation stricte",
+      "tour": 1,
+      "regle": "stricte",
+      "resultat": "validé",
+      "valeur": "5",
+      "date": "2026-12-20 15:22",
+      "duree_min": 0.7,
+      "votes": {
+        "Samantha SCHNEIBEL": "5",
+        "Hicham Belghachem": "5"
+      }
+    },
+    {
+      "us": "US-05 : paramètre de session",
+      "tour": 1,
+      "regle": "stricte",
+      "resultat": "pause café",
+      "valeur": null,
+      "date": "2026-12-20 15:22",
+      "duree_min": 0.1,
+      "votes": {
+        "Samantha SCHNEIBEL": "☕",
+        "Hicham Belghachem": "☕"
+      }
+    }
+  ]
+}
