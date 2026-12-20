@@ -182,8 +182,59 @@ Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : <ou
 - **Ce que nous avons vérifié** : <Lancement de pytest>
 - **Ce que nous avons changé ou rejeté, et pourquoi** : <Nous avons dû comprendre monkeypatch pour forcer le tirage du code de salon dans le test>
 
+### 2026-12-20 : <Historique en JSON et Excel téléchargeable par le créateur> (US-06)
+
+- **Demande (résumé fidèle)** : <Créer un historique en back au format json et excel, avec une architecture simple à comprendre, téléchargeable par le créateur à chaque début de tour et pendant un tour (avec un message qui dit que le tour en cours n'est pas dans l'historique)>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Lecture du code généré, ouverture du fichier Excel téléchargé et test>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <On a demandé un fichier historique.py à part pour que ce soit plus lisible>
+
+### 2026-12-20 : <Reprise d'une partie depuis un fichier JSON ou Excel> (US-06)
+
+- **Demande (résumé fidèle)** : <Pouvoir recharger le fichier json ou excel dès le début pour reprendre là où on en était, le créateur garde son ancien nom et les joueurs choisissent entre leur ancien nom ou un nouveau nom>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test en rechargeant une sauvegarde + un fichier invalide pour voir le message d'erreur>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-20 : <Carte café qui met la partie en pause> (US-06)
+
+- **Demande (résumé fidèle)** : <Faire fonctionner la carte café comme prévu dans notre CU : si tout le monde joue café la partie passe en pause, puis on reprend sur la même US>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-20 : <Idées d'indicateurs pour l'aide à la décision> (US-06)
+
+- **Demande (résumé fidèle)** : <Demande d'idées d'indicateurs utiles (min, max, moyenne, médiane, graphiques) et d'un intervalle de cartes raisonnable quand la moyenne ou la médiane est trop élevée>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Lecture des propositions et discussion entre nous avant de valider>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <L'IA avait mis un seuil max à 20 points sur les cartes, ce n'était pas ce qu'on voulait donc on l'a retiré. On a gardé les deux intervalles (sur le tour et sur le projet) avec 5 votes minimum et on a retiré le pronostic de relance>
+
+### 2026-12-20 : <Mise en page avec bandeau à gauche et onglets> (US-06)
+
+- **Demande (résumé fidèle)** : <Utiliser les bords vides de l'app : un bandeau à gauche avec l'historique qui se met à jour au fur et à mesure et un onglet statistiques>
+- **Résultat** : <accepté tel quel>
+- **Ce que nous avons vérifié** : <Lecture du code généré et test manuel avec deux navigateurs>
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
+
+### 2026-12-20 : <Tests unitaires de l'US-06> (US-06)
+
+- **Demande (résumé fidèle)** : <Ecrire les tests de l'historique, de la reprise, de la carte café et des stats en gardant le même style que nos tests d'avant>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Lancement de pytest>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <Il manquait des imports en haut du fichier (quitter_salon, regle_du_tour, tous_ont_vote, temps_restant) donc des anciens tests plantaient, on les a rajoutés>
+
+### 2026-12-20 : <Erreur numpy au lancement des tests> (US-06)
+
+- **Demande (résumé fidèle)** : <Les tests plantaient avec une erreur DLL de numpy, on a demandé si ça venait du code>
+- **Résultat** : <modifié>
+- **Ce que nous avons vérifié** : <Lecture de l'erreur et relance de pytest>
+- **Ce que nous avons changé ou rejeté, et pourquoi** : <Le problème venait de notre Python 3.14 en version alpha. On a retiré pandas de historique.py pour faire l'Excel avec openpyxl seulement. On a refusé de passer par un environnement virtuel>
+
 ## Bilan (à compléter en séance 4, 3 lignes)
 
-- Nombre d'entrées et de propositions rejetées ou corrigées :
-- Tâches où l'IA a fait gagner du temps :
-- Tâches où l'IA a fait perdre du temps :
+- Nombre d'entrées et de propositions rejetées ou corrigées : 30 entrées, 1 proposition rejetée (la première mise en conformité avec notre schéma des règles, l'IA l'avait mal compris) et 14 modifiées, souvent parce que l'IA ajoutait des choses qu'on n'avait pas demandées (seuil à 20 points, pronostic de relance, bouton exclure...) ou oubliait des imports
+
+- Tâches où l'IA a fait gagner du temps : la mise en place du multijoueur sur streamlit (cache_resource, st.fragment pour l'actualisation), les calculs des règles (moyenne, médiane, majorités) et l'export/import de l'historique en JSON et Excel qu'on n'aurait pas su faire aussi vite seuls
+
+- Tâches où l'IA a fait perdre du temps : le schéma des règles qu'il a fallu réexpliquer, les tests qui ne collaient pas aux noms de notre code (KeyError sur "timer", imports manquants) et surtout les erreurs au lancement de l'app qu'on pensait venir du code alors que c'était notre Python 3.14 en version alpha
